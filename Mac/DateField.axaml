@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LessonRecorder.DateField">
+    <Panel>
+        <Button Name="FieldButton" Classes="dateField" Click="Field_Click">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Text="📅" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" Classes="secondary"/>
+                <TextBlock Name="DateText" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="2" Text="▾" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" Classes="secondary"/>
+            </Grid>
+        </Button>
+
+        <Popup Name="CalendarPopup"
+               PlacementTarget="{Binding #FieldButton}"
+               Placement="BottomEdgeAlignedLeft"
+               VerticalOffset="6"
+               IsLightDismissEnabled="True">
+            <Border Background="{DynamicResource PopupBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12"
+                    Width="292"
+                    BoxShadow="0 4 16 0 #40000000"
+                    PointerWheelChanged="Calendar_Wheel">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <Button Content="‹" Classes="icon" FontSize="18" Padding="10,0,10,2"
+                                HorizontalAlignment="Left" Click="PrevMonth_Click"/>
+                        <TextBlock Name="MonthText" FontSize="14" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Button Content="›" Classes="icon" FontSize="18" Padding="10,0,10,2"
+                                HorizontalAlignment="Right" Click="NextMonth_Click"/>
+                    </Grid>
+
+                    <UniformGrid Name="WeekHeader" Columns="7" Margin="0,0,0,4"/>
+                    <UniformGrid Name="DaysGrid" Columns="7" Rows="6"/>
+
+                    <Grid Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button Content="Сегодня" Classes="small" Tag="0" Click="Quick_Click"/>
+                            <Button Content="Завтра" Classes="small" Tag="1" Click="Quick_Click"/>
+                        </StackPanel>
+                        <Button Name="ClearButton" Content="Любая дата" Classes="small" HorizontalAlignment="Right"
+                                IsVisible="False" Click="Clear_Click"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Panel>
+</UserControl>

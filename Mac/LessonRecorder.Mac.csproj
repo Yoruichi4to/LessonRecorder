@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>LessonRecorder</RootNamespace>
+    <AssemblyName>LessonRecorder</AssemblyName>
+    <ApplicationIcon>..\app.ico</ApplicationIcon>
+    <Version>3.0.1</Version>
+    <Product>Запись на вводный урок</Product>
+    <Company>Иван Доронин</Company>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <!-- Общая логика с Windows-версией (без WPF) -->
+  <ItemGroup>
+    <Compile Include="..\Models\*.cs" Link="Shared\Models\%(Filename)%(Extension)" />
+    <Compile Include="..\Services\MoscowTime.cs" Link="Shared\Services\MoscowTime.cs" />
+    <Compile Include="..\Services\PhoneFormatter.cs" Link="Shared\Services\PhoneFormatter.cs" />
+    <Compile Include="..\Services\CallbackScheduler.cs" Link="Shared\Services\CallbackScheduler.cs" />
+    <Compile Include="..\Services\CallbackLogic.cs" Link="Shared\Services\CallbackLogic.cs" />
+    <Compile Include="..\Services\JsonStorage.cs" Link="Shared\Services\JsonStorage.cs" />
+    <Compile Include="..\Services\LessonFormImporter.cs" Link="Shared\Services\LessonFormImporter.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\app.ico" Link="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>

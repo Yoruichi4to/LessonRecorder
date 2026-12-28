@@ -1,0 +1,69 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LessonRecorder.NotificationWindow"
+        Title="Пора перезвонить"
+        Icon="/Assets/app.ico"
+        Width="440"
+        SizeToContent="Height"
+        MaxHeight="560"
+        SystemDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        CanResize="False"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False">
+
+    <Border Background="{DynamicResource PopupBrush}"
+            BorderBrush="{DynamicResource AccentBrush}"
+            BorderThickness="1.5"
+            CornerRadius="14"
+            Margin="10"
+            Padding="18,14"
+            BoxShadow="0 4 18 0 #66000000">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="/Assets/app.ico" Width="24" Height="24" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Пора перезвонить" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Name="SubtitleText" FontSize="12" Margin="34,2,0,0" Classes="secondary"/>
+                </StackPanel>
+                <Button Content="✕" Classes="icon" HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click"/>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" Margin="0,10,0,0">
+                <ItemsControl Name="ItemsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource PopupItemBrush}" CornerRadius="10" Padding="12,9" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding TimeText}" FontSize="15" FontWeight="SemiBold"
+                                                       Foreground="{Binding TimeBrush}"/>
+                                            <TextBlock Text="{Binding Phone}" FontSize="15"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Comment}" FontSize="12" TextWrapping="Wrap" Classes="secondary" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                                        <Button Content="+10 мин" Classes="small" Tag="{Binding Id}" Click="SnoozeOne_Click"/>
+                                        <Button Content="Открыть" Classes="primary" Padding="12,6" FontSize="13"
+                                                Tag="{Binding Id}" Click="Open_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2" Margin="0,8,0,0">
+                <Button Name="SnoozeAllButton" Content="Напомнить все через 10 мин" Classes="small"
+                        HorizontalAlignment="Left" Click="SnoozeAll_Click"/>
+                <Button Content="Закрыть" Classes="small" HorizontalAlignment="Right" Click="Close_Click"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

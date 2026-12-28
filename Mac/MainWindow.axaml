@@ -1,0 +1,469 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m="using:LessonRecorder.Models"
+        xmlns:local="using:LessonRecorder"
+        x:Class="LessonRecorder.MainWindow"
+        Title="Запись на вводный урок"
+        Icon="/Assets/app.ico"
+        Width="1320" Height="860"
+        MinWidth="1100" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.overdueTime">
+            <Setter Property="Foreground" Value="{DynamicResource RedBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.comment">
+            <Setter Property="Foreground" Value="{DynamicResource CommentTextBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.copied">
+            <Setter Property="Foreground" Value="{DynamicResource GreenBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style Selector="TextBlock.attempts">
+            <Setter Property="Foreground" Value="{DynamicResource OrangeBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBlock.fromCallback">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+        <Style Selector="TextBlock.test">
+            <Setter Property="Foreground" Value="{DynamicResource OrangeBrush}"/>
+        </Style>
+        <Style Selector="WrapPanel.actions > Button">
+            <Setter Property="Margin" Value="0,0,6,4"/>
+        </Style>
+        <Style Selector="Border.overdueBadge">
+            <Setter Property="Background" Value="{DynamicResource RedBrush}"/>
+        </Style>
+    </Window.Styles>
+
+    <Window.DataTemplates>
+
+        <!-- ============ ЗАГОЛОВОК ГРУППЫ ============ -->
+        <DataTemplate DataType="m:ListHeader">
+            <StackPanel Orientation="Horizontal" Margin="4,14,0,8"
+                        Classes.danger="{Binding IsDanger}" Classes.success="{Binding IsSuccess}" Classes.accent="{Binding IsAccent}">
+                <TextBlock Text="{Binding Title}" Classes="groupTitle"/>
+                <Border Classes="groupBadge">
+                    <TextBlock Text="{Binding Count}" FontSize="12" Classes="secondary"/>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- ============ КАРТОЧКА НАЗНАЧЕНИЯ ============ -->
+        <DataTemplate DataType="m:Booking">
+            <Border Classes="card" Classes.booked="{Binding IsBooked}">
+                <Grid ColumnDefinitions="110,200,*,Auto">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="copy" Text="{Binding TimeText}" Tag="{Binding}" FontSize="22" FontWeight="SemiBold"
+                                   ToolTip.Tip="{Binding DateTimeText, StringFormat='Скопировать: {0}'}"
+                                   PointerReleased="CopyBookingDateTime_Click"/>
+                        <TextBlock Classes="copy secondary" Text="{Binding LessonDateTime, StringFormat='{}{0:dd.MM ddd}'}" Tag="{Binding}"
+                                   FontSize="12" ToolTip.Tip="{Binding DateTimeText, StringFormat='Скопировать: {0}'}"
+                                   PointerReleased="CopyBookingDateTime_Click"/>
+                        <TextBlock Text="✓ скопировано" Classes="copied" IsVisible="{Binding CopiedDateTime}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Classes="copy" Text="{Binding Phone}" Tag="{Binding}" FontSize="16"
+                                   ToolTip.Tip="Скопировать номер" PointerReleased="CopyBookingPhone_Click"/>
+                        <TextBlock Text="из перезвона" Classes="fromCallback" IsVisible="{Binding FromCallback}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,12,0">
+                        <TextBlock Classes="copy comment" Text="{Binding Comment}" Tag="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasComment}" ToolTip.Tip="Скопировать комментарий"
+                                   PointerReleased="CopyBookingComment_Click"/>
+                        <TextBlock Text="без комментария" FontSize="13" Classes="hint" IsVisible="{Binding !HasComment}"/>
+                        <TextBlock Text="✓ комментарий скопирован" Classes="copied" IsVisible="{Binding CopiedComment}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                        <ToggleButton Classes="check purple" Content="Слоты" IsChecked="{Binding IsSlots, Mode=OneWay}"
+                                      ToolTip.Tip="Отметить вручную" Click="BookingSlots_Click"/>
+                        <ToggleButton Classes="check green" Content="Записать" IsChecked="{Binding IsBooked, Mode=OneWay}"
+                                      ToolTip.Tip="Ставится сама, когда скопированы время и комментарий. Можно отметить вручную."
+                                      Click="BookingRecorded_Click"/>
+                        <Button Classes="icon" Content="✎" ToolTip.Tip="Изменить" Tag="{Binding}" Click="EditBooking_Click"/>
+                        <Button Classes="icon" Content="✕" ToolTip.Tip="Удалить (можно отменить)" Tag="{Binding}" Click="DeleteBooking_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- ============ КАРТОЧКА ПЕРЕЗВОНА ============ -->
+        <DataTemplate DataType="m:Callback">
+            <Border Classes="card" Classes.overdue="{Binding IsOverdue}" Classes.closed="{Binding !IsActive}"
+                    Classes.highlight="{Binding IsHighlighted}">
+                <StackPanel>
+                    <Grid ColumnDefinitions="100,190,*" RowDefinitions="Auto,Auto">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TimeText}" FontSize="22" FontWeight="SemiBold" Classes.overdueTime="{Binding IsOverdue}"/>
+                            <TextBlock Text="{Binding CallbackDateTime, StringFormat='{}{0:dd.MM ddd}'}" FontSize="12" Classes="secondary"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Classes="copy" Text="{Binding Phone}" Tag="{Binding}" FontSize="16"
+                                       ToolTip.Tip="Скопировать номер" PointerReleased="CopyCallbackPhone_Click"/>
+                            <TextBlock Text="открыть в Bitrix ↗" Classes="link" Margin="0,3,0,0" Tag="{Binding}"
+                                       ToolTip.Tip="{Binding BitrixUrl}" IsVisible="{Binding HasBitrix}"
+                                       PointerReleased="OpenBitrix_Click"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0,12,0">
+                            <TextBlock Classes="copy comment" Text="{Binding Comment}" Tag="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasComment}" ToolTip.Tip="Скопировать комментарий"
+                                       PointerReleased="CopyCallbackComment_Click"/>
+                            <TextBlock Text="{Binding AttemptsText}" Classes="attempts"
+                                       IsVisible="{Binding AttemptsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+
+                        <!-- Кнопки — отдельной строкой, чтобы комментарий не сжимался на узком экране -->
+                        <WrapPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0"
+                                   IsVisible="{Binding IsActive}" Classes="actions">
+                            <Button Classes="warn" Content="{Binding NoAnswerButtonText}" Tag="{Binding}" Click="CallbackFailed_Click"
+                                    ToolTip.Tip="Через час от текущего времени; второй раз за день — на завтра; после 3-й попытки — «не дозвонились совсем»"/>
+                            <Button Classes="success" Content="Запись" Tag="{Binding}" Click="CallbackToBooking_Click"
+                                    ToolTip.Tip="Дозвонился и записал: откроется форма назначения с номером и комментарием"/>
+                            <Button Classes="danger" Content="Отказ" Tag="{Binding}" Click="CallbackRejected_Click"/>
+                            <Button Classes="icon" Content="✓" ToolTip.Tip="Дозвонился (без записи)" Tag="{Binding}" Click="CallbackDone_Click"/>
+                            <Button Classes="icon" Content="🕘" ToolTip.Tip="История клиента" Tag="{Binding}" Click="ToggleHistory_Click"/>
+                            <Button Classes="icon" Content="✎" ToolTip.Tip="Изменить / перенести" Tag="{Binding}" Click="EditCallback_Click"/>
+                            <Button Classes="icon" Content="✕" ToolTip.Tip="Удалить (можно отменить)" Tag="{Binding}" Click="DeleteCallback_Click"/>
+                        </WrapPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0"
+                                    Spacing="6" IsVisible="{Binding !IsActive}">
+                            <Border Classes="pill" Classes.success="{Binding IsSuccessStatus}" Classes.danger="{Binding IsRejectedStatus}">
+                                <TextBlock Text="{Binding StatusText}" FontSize="12" Classes="secondary"/>
+                            </Border>
+                            <Button Classes="small" Content="↺ Вернуть в работу" Tag="{Binding}" Click="CallbackRestore_Click"/>
+                            <Button Classes="icon" Content="🕘" ToolTip.Tip="История клиента" Tag="{Binding}" Click="ToggleHistory_Click"/>
+                            <Button Classes="icon" Content="✕" ToolTip.Tip="Удалить (можно отменить)" Tag="{Binding}" Click="DeleteCallback_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border IsVisible="{Binding ShowHistory}" Margin="100,10,0,2" Padding="12,8" CornerRadius="8"
+                            Background="{DynamicResource SubtleBrush}">
+                        <StackPanel>
+                            <TextBlock Text="История" FontSize="12" FontWeight="SemiBold" Classes="secondary" Margin="0,0,0,4"/>
+                            <TextBlock Text="пока пусто" FontSize="12" Classes="hint" IsVisible="{Binding !HasEvents}"/>
+                            <ItemsControl ItemsSource="{Binding EventsNewestFirst}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,1">
+                                            <TextBlock Text="{Binding TimeText}" Width="80" FontSize="12" Classes="secondary"/>
+                                            <TextBlock Text="{Binding DisplayText}" FontSize="12" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <Panel>
+        <Grid Margin="20,14,20,16" RowDefinitions="Auto,*">
+
+            <!-- ===================== HEADER ===================== -->
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Name="BookingsTabButton" Classes="tab" Click="BookingsTab_Click" ToolTip.Tip="⌘1">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Назначения"/>
+                            <TextBlock Name="BookingsTabCount" Classes="secondary"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Name="CallbacksTabButton" Classes="tab" Click="CallbacksTab_Click" ToolTip.Tip="⌘2">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Перезвоны"/>
+                            <TextBlock Name="CallbacksTabCount" Classes="secondary"/>
+                            <Border Name="OverdueBadge" Classes="overdueBadge" CornerRadius="9" Padding="7,0" IsVisible="False">
+                                <TextBlock Name="OverdueBadgeText" FontSize="12" FontWeight="SemiBold" Foreground="White"/>
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                    <Button Name="HistoryTabButton" Classes="tab" Content="История" Click="HistoryTab_Click" ToolTip.Tip="⌘3"/>
+                    <Button Name="SettingsTabButton" Classes="tab" Content="⚙ Настройки" Click="SettingsTab_Click" ToolTip.Tip="⌘4"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Name="TestDataBadge" Text="ТЕСТОВЫЕ ДАННЫЕ" FontSize="12" FontWeight="SemiBold" Classes="test"
+                               VerticalAlignment="Center" Margin="0,0,16,0" IsVisible="False"/>
+                    <Button Name="ThemeButton" Classes="icon" FontSize="16" Margin="0,0,2,0" Click="ThemeToggle_Click"/>
+                    <Button Name="SoundButton" Classes="icon" FontSize="16" Margin="0,0,12,0" Click="SoundToggle_Click"/>
+                    <TextBlock Name="ClockText" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Name="ClockZoneText" Text=" МСК" FontSize="13" Classes="secondary" VerticalAlignment="Center" Margin="4,3,14,0"/>
+                    <TextBlock Name="CurrentDateText" FontSize="13" Classes="secondary" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ===================== BODY ===================== -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,18,410">
+
+                <!-- НАЗНАЧЕНИЯ -->
+                <Grid Name="BookingsView" RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Name="ListTitleText" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Name="BookingsCountText" FontSize="13" Margin="0,2,0,0" Classes="secondary"/>
+                        </StackPanel>
+                        <TextBox Name="BookingSearchBox" Grid.Column="1" Classes="search" VerticalAlignment="Center"
+                                 Watermark="🔍  Номер или комментарий (⌘F)"/>
+                    </Grid>
+                    <ScrollViewer Name="BookingsScroll" Grid.Row="1">
+                        <Panel>
+                            <ItemsControl Name="BookingsList" Margin="0,0,10,0"/>
+                            <TextBlock Name="BookingsEmptyText" FontSize="15" Margin="4,30,0,0" Classes="hint" IsVisible="False"/>
+                        </Panel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ПЕРЕЗВОНЫ -->
+                <Grid Name="CallbacksView" RowDefinitions="Auto,Auto,*" IsVisible="False">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="Перезвоны" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Name="CallbacksCountText" FontSize="13" Margin="0,2,0,0" Classes="secondary"/>
+                        </StackPanel>
+                        <TextBox Name="CallbackSearchBox" Grid.Column="1" Classes="search" VerticalAlignment="Center"
+                                 Watermark="🔍  Номер или комментарий (⌘F)"/>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,2">
+                        <Button Name="FilterAll" Classes="tab active" Content="Все" Padding="12,5" FontSize="13" Click="CallbackFilter_Click"/>
+                        <Button Name="FilterOverdue" Classes="tab" Content="Просроченные" Padding="12,5" FontSize="13" Click="CallbackFilter_Click"/>
+                        <Button Name="FilterToday" Classes="tab" Content="Сегодня" Padding="12,5" FontSize="13" Click="CallbackFilter_Click"/>
+                        <Button Name="FilterTomorrow" Classes="tab" Content="Завтра" Padding="12,5" FontSize="13" Click="CallbackFilter_Click"/>
+                        <Button Name="FilterClosed" Classes="tab" Content="Закрытые" Padding="12,5" FontSize="13" Click="CallbackFilter_Click"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="2">
+                        <Panel>
+                            <ItemsControl Name="CallbacksList" Margin="0,0,10,0"/>
+                            <TextBlock Name="CallbacksEmptyText" FontSize="15" Margin="4,30,0,0" Classes="hint" IsVisible="False"/>
+                        </Panel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ИСТОРИЯ -->
+                <Grid Name="HistoryView" RowDefinitions="Auto,*" IsVisible="False">
+                    <StackPanel Margin="0,0,0,10">
+                        <TextBlock Text="История — назначения прошлых дней" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Name="HistoryCountText" FontSize="13" Margin="0,2,0,0" Classes="secondary"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1">
+                        <Panel>
+                            <ItemsControl Name="HistoryList" Margin="0,0,10,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="m:Booking">
+                                        <Border Classes="card">
+                                            <Grid ColumnDefinitions="170,200,*,Auto">
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Classes="copy" Text="{Binding DateTimeText}" Tag="{Binding DateTimeText}" FontSize="15"
+                                                               PointerReleased="CopyText_Click"/>
+                                                    <TextBlock Text="{Binding CreatedText}" FontSize="11" Classes="secondary"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Classes="copy" Text="{Binding Phone}" Tag="{Binding Phone}" FontSize="15"
+                                                           VerticalAlignment="Center" PointerReleased="CopyText_Click"/>
+                                                <TextBlock Grid.Column="2" Classes="copy comment" Text="{Binding Comment}" Tag="{Binding Comment}"
+                                                           FontSize="14" TextWrapping="Wrap" Margin="8,0" VerticalAlignment="Center"
+                                                           PointerReleased="CopyText_Click"/>
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                                                    <TextBlock Text="Слоты ✓" Foreground="{DynamicResource PurpleBrush}" IsVisible="{Binding IsSlots}"/>
+                                                    <TextBlock Text="Записан ✓" Foreground="{DynamicResource GreenBrush}" IsVisible="{Binding IsBooked}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Name="HistoryEmptyText" Text="Ничего не найдено" FontSize="15" Margin="4,30,0,0" Classes="hint" IsVisible="False"/>
+                        </Panel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- НАСТРОЙКИ -->
+                <ScrollViewer Name="SettingsView" Grid.ColumnSpan="3" IsVisible="False">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,12,20" Spacing="10">
+                        <TextBlock Text="Настройки" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,2"/>
+
+                        <Border Classes="card" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Text="Часовой пояс перезвонов" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,4,0,10" Classes="secondary"
+                                           Text="Перезвоны, рабочее окно 09:00–21:00, «Не дозвонился — через час» и часы в шапке считаются по Москве. Укажите, на сколько часов ваш компьютер впереди Москвы. «Авто» берёт разницу из настроек macOS — меняйте вручную, только если часовой пояс в системе выставлен неверно."/>
+                                <WrapPanel Name="OffsetChips"/>
+                                <Border Classes="subtle" Margin="0,10,0,0">
+                                    <TextBlock Name="OffsetPreviewText" FontSize="13" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Text="Оформление" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Name="ThemeDarkChip" Classes="tab" Content="🌙  Тёмная" Click="ThemeChip_Click"/>
+                                    <Button Name="ThemeLightChip" Classes="tab" Content="☀  Светлая" Click="ThemeChip_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Text="Уведомления о перезвонах" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,4,0,10" Classes="secondary"
+                                           Text="Окно «Пора перезвонить» появляется всегда; здесь включается только звук (3 сигнала)."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Name="SoundOnChip" Classes="tab" Content="🔊  Со звуком" Click="SoundChip_Click"/>
+                                    <Button Name="SoundOffChip" Classes="tab" Content="🔕  Без звука" Click="SoundChip_Click"/>
+                                    <Button Content="Проверить звук" Classes="small" Margin="12,0,0,0" Click="TestSound_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Text="Данные" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Name="DataFolderText" TextWrapping="Wrap" FontSize="13" Margin="0,4,0,4" Classes="secondary"/>
+                                <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10" Classes="secondary"
+                                           Text="Перенос с Windows: скопируйте папку %LocalAppData%\LessonForm\Data (или %AppData%\LessonRecorder) с Windows-компьютера на Mac и выберите её кнопкой ниже. Дублей не будет."/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Открыть папку с данными" Classes="small" Click="OpenDataFolder_Click"/>
+                                    <Button Content="Импорт из папки с Windows…" Classes="small" Click="ImportFromFolder_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Name="AboutText" FontSize="12" Margin="4,6,0,0" Classes="secondary"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ПРАВАЯ ПАНЕЛЬ -->
+                <Border Name="RightPanel" Grid.Column="2" Classes="panel" Padding="18,14,10,14">
+                    <ScrollViewer>
+                        <Panel Margin="0,0,10,0">
+
+                            <!-- ФОРМА НАЗНАЧЕНИЯ -->
+                            <StackPanel Name="BookingForm">
+                                <TextBlock Name="BookingFormTitle" Text="Новая запись" FontSize="18" FontWeight="SemiBold"/>
+
+                                <Border Name="FromCallbackBanner" Background="{DynamicResource AccentDarkBrush}"
+                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="10,6" Margin="0,10,0,0" IsVisible="False">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Name="FromCallbackText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Content="✕" Classes="icon" Padding="4,0"
+                                                ToolTip.Tip="Не связывать с перезвоном" Click="CancelFromCallback_Click"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="Номер телефона" Classes="label"/>
+                                <TextBox Name="BookingPhoneBox"/>
+
+                                <TextBlock Text="Дата" Classes="label"/>
+                                <UniformGrid Columns="3">
+                                    <Button Content="Сегодня" Classes="small" Margin="0,0,3,0" HorizontalAlignment="Stretch" Tag="0" Click="BookingDateQuick_Click"/>
+                                    <Button Content="Завтра" Classes="small" Margin="3,0" HorizontalAlignment="Stretch" Tag="1" Click="BookingDateQuick_Click"/>
+                                    <Button Content="Послезавтра" Classes="small" Margin="3,0,0,0" HorizontalAlignment="Stretch" Tag="2" Click="BookingDateQuick_Click"/>
+                                </UniformGrid>
+                                <local:DateField Name="BookingDatePicker" Margin="0,6,0,0"/>
+
+                                <TextBlock Text="Время  (•N — сколько уже записано на этот час)" Classes="label"/>
+                                <UniformGrid Name="BookingSlotsGrid" Columns="5"/>
+                                <Border Classes="subtle" Margin="0,8,0,0">
+                                    <TextBlock Name="BookingWhenText" FontSize="14" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <TextBlock Text="Комментарий" Classes="label"/>
+                                <TextBox Name="BookingCommentBox" TextWrapping="Wrap" MinHeight="60"/>
+
+                                <TextBlock Name="BookingErrorText" Classes="error" IsVisible="False"/>
+
+                                <Button Name="BookingSubmitButton" Classes="primary" HorizontalAlignment="Stretch"
+                                        Content="Добавить запись   (Enter)" Margin="0,14,0,0" Click="BookingSubmit_Click"/>
+                                <Button Name="BookingCancelEditButton" Content="Отмена   (Esc)" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                        IsVisible="False" Click="CancelEdit_Click"/>
+                            </StackPanel>
+
+                            <!-- ФОРМА ПЕРЕЗВОНА -->
+                            <StackPanel Name="CallbackForm" IsVisible="False">
+                                <TextBlock Name="CallbackFormTitle" Text="Новый перезвон" FontSize="18" FontWeight="SemiBold"/>
+
+                                <TextBlock Text="Номер телефона" Classes="label"/>
+                                <TextBox Name="CallbackPhoneBox"/>
+
+                                <TextBlock Text="Быстро (от текущего времени)" Classes="label"/>
+                                <UniformGrid Columns="5">
+                                    <Button Content="+15 мин" Classes="small" Padding="4,5" Margin="0,0,3,0" HorizontalAlignment="Stretch" Tag="15" Click="CallbackQuick_Click"/>
+                                    <Button Content="+30 мин" Classes="small" Padding="4,5" Margin="0,0,3,0" HorizontalAlignment="Stretch" Tag="30" Click="CallbackQuick_Click"/>
+                                    <Button Content="+1 час" Classes="small" Padding="4,5" Margin="0,0,3,0" HorizontalAlignment="Stretch" Tag="60" Click="CallbackQuick_Click"/>
+                                    <Button Content="+2 часа" Classes="small" Padding="4,5" Margin="0,0,3,0" HorizontalAlignment="Stretch" Tag="120" Click="CallbackQuick_Click"/>
+                                    <Button Content="Завтра 9" Classes="small" Padding="4,5" HorizontalAlignment="Stretch" Tag="tomorrow" ToolTip.Tip="Завтра в 09:00" Click="CallbackQuick_Click"/>
+                                </UniformGrid>
+
+                                <TextBlock Text="Дата" Classes="label"/>
+                                <UniformGrid Columns="3">
+                                    <Button Content="Сегодня" Classes="small" Margin="0,0,3,0" HorizontalAlignment="Stretch" Tag="0" Click="CallbackDateQuick_Click"/>
+                                    <Button Content="Завтра" Classes="small" Margin="3,0" HorizontalAlignment="Stretch" Tag="1" Click="CallbackDateQuick_Click"/>
+                                    <Button Content="Послезавтра" Classes="small" Margin="3,0,0,0" HorizontalAlignment="Stretch" Tag="2" Click="CallbackDateQuick_Click"/>
+                                </UniformGrid>
+                                <local:DateField Name="CallbackDatePicker" Margin="0,6,0,0"/>
+
+                                <TextBlock Text="Время МСК  (оранжевым — уже есть перезвон)" Classes="label"/>
+                                <Grid Name="CallbackSlotsGrid"/>
+                                <Border Classes="subtle" Margin="0,8,0,0">
+                                    <TextBlock Name="CallbackWhenText" FontSize="14" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <TextBlock Text="Комментарий" Classes="label"/>
+                                <TextBox Name="CallbackCommentBox" TextWrapping="Wrap" MinHeight="40"/>
+
+                                <TextBlock Text="Ссылка Bitrix (необязательно)" Classes="label"/>
+                                <TextBox Name="CallbackBitrixBox" Watermark="https://…"/>
+
+                                <TextBlock Name="CallbackErrorText" Classes="error" IsVisible="False"/>
+
+                                <Button Name="CallbackSubmitButton" Classes="primary" HorizontalAlignment="Stretch"
+                                        Content="Добавить перезвон   (Enter)" Margin="0,14,0,0" Click="CallbackSubmit_Click"/>
+                                <Button Name="CallbackCancelEditButton" Content="Отмена   (Esc)" Margin="0,8,0,0" HorizontalAlignment="Stretch"
+                                        IsVisible="False" Click="CancelEdit_Click"/>
+                            </StackPanel>
+
+                            <!-- ФИЛЬТРЫ ИСТОРИИ -->
+                            <StackPanel Name="HistoryFilters" IsVisible="False">
+                                <TextBlock Text="Поиск по истории" FontSize="18" FontWeight="SemiBold"/>
+                                <TextBlock Text="День внесения" Classes="label"/>
+                                <local:DateField Name="HistoryDatePicker" AllowEmpty="True"/>
+                                <TextBlock Text="Телефон или комментарий" Classes="label"/>
+                                <TextBox Name="HistorySearchBox"/>
+                                <Button Content="Сбросить" Margin="0,14,0,0" HorizontalAlignment="Stretch" Click="ResetHistory_Click"/>
+                            </StackPanel>
+                        </Panel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ===================== TOAST ===================== -->
+        <Border Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24"
+                Padding="18,9" CornerRadius="10" Background="{DynamicResource ToastBrush}"
+                BorderBrush="{DynamicResource ToastBorderBrush}" BorderThickness="1" IsVisible="False"
+                BoxShadow="0 4 14 0 #40000000">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Name="ToastText" FontSize="14" VerticalAlignment="Center"/>
+                <Button Name="ToastActionButton" Classes="small" IsVisible="False" Foreground="{DynamicResource AccentBrush}"
+                        Click="ToastAction_Click"/>
+            </StackPanel>
+        </Border>
+    </Panel>
+</Window>
